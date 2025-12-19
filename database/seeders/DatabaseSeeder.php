@@ -25,7 +25,7 @@ class DatabaseSeeder extends Seeder
         ]);
 
         User::create([
-            'name' => 'Delivery User',
+            'name' => 'Delivery Personnel',
             'email' => 'delivery@clearpro.com',
             'password' => Hash::make('password'),
             'role' => 'delivery'

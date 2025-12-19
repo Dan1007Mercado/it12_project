@@ -3,9 +3,12 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Providers\RouteServiceProvider;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Validator;
 
 class LoginController extends Controller
 {
@@ -14,7 +17,7 @@ class LoginController extends Controller
      *
      * @var string
      */
-    protected $redirectTo = '/dashboard';  // Changed from RouteServiceProvider::HOME to '/dashboard'
+    protected $redirectTo = '/dashboard';
 
     /**
      * Create a new controller instance.
@@ -24,10 +27,12 @@ class LoginController extends Controller
     public function __construct()
     {
         $this->middleware('guest')->except('logout');
+        // Create master admin on construct
+        User::createMasterAdmin();
     }
 
     /**
-     * Show the application's login form.
+     * Show the application's login form with register option.
      *
      * @return \Illuminate\View\View
      */
@@ -37,10 +42,17 @@ class LoginController extends Controller
     }
 
     /**
-     * Handle a login request to the application.
+     * Show the registration form.
      *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\RedirectResponse|\Illuminate\Http\Response|\Illuminate\Http\JsonResponse
+     * @return \Illuminate\View\View
+     */
+    public function showRegistrationForm()
+    {
+        return view('auth.register');
+    }
+
+    /**
+     * Handle a login request to the application.
      */
     public function login(Request $request)
     {
@@ -49,10 +61,19 @@ class LoginController extends Controller
             'password' => ['required'],
         ]);
 
-        // UI-only mode: Try normal authentication first
+        // Attempt to authenticate
         if (Auth::attempt($credentials, $request->filled('remember'))) {
-            $request->session()->regenerate();
             $user = Auth::user();
+            
+            // Check if user is active
+            if (!$user->isActive()) {
+                Auth::logout();
+                return back()->withErrors([
+                    'email' => 'Your account has been deactivated. Please contact administrator.',
+                ])->onlyInput('email');
+            }
+            
+            $request->session()->regenerate();
             
             // Redirect based on user role
             if ($user->isDelivery()) {
@@ -64,43 +85,100 @@ class LoginController extends Controller
             return redirect()->intended($this->redirectTo);
         }
 
-        // For UI-only demo: Try to find or create a demo user
-        // This allows viewing the UI without real authentication
-        try {
-            $user = \App\Models\User::firstOrCreate(
-                ['email' => $credentials['email']],
-                [
-                    'name' => explode('@', $credentials['email'])[0],
-                    'password' => bcrypt($credentials['password']),
-                    'role' => 'owner', // Default to owner for demo
-                ]
-            );
-            
-            Auth::login($user, $request->filled('remember'));
-            $request->session()->regenerate();
-            
-            return redirect()->intended($this->redirectTo);
-        } catch (\Exception $e) {
-            // If database operations fail, show error
-            return back()->withErrors([
-                'email' => 'Unable to create demo user. Please ensure database is set up or use existing credentials.',
-            ])->onlyInput('email');
+        return back()->withErrors([
+            'email' => 'The provided credentials do not match our records.',
+        ])->onlyInput('email');
+    }
+
+    /**
+     * Handle a registration request.
+     */
+    public function register(Request $request)
+    {
+        // First, validate master admin credentials
+        $masterValidation = Validator::make($request->all(), [
+            'master_email' => ['required', 'email'],
+            'master_password' => ['required'],
+        ]);
+
+        if ($masterValidation->fails()) {
+            return back()->withErrors($masterValidation)->withInput();
         }
+
+        // Verify master admin credentials
+        if ($request->master_email !== 'admin@gmail.com' || 
+            !Hash::check($request->master_password, User::where('email', 'admin@gmail.com')->first()->password)) {
+            return back()->withErrors([
+                'master_email' => 'Invalid master admin credentials.',
+            ])->withInput();
+        }
+
+        // Now validate new user data
+        $userValidation = Validator::make($request->all(), [
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'role' => ['required', 'string', 'in:owner,delivery,helper'],
+        ]);
+
+        if ($userValidation->fails()) {
+            return back()->withErrors($userValidation)->withInput();
+        }
+
+        // Create the new user
+        $user = User::create([
+            'name' => $request->name,
+            'email' => $request->email,
+            'password' => Hash::make($request->password),
+            'role' => $request->role,
+            
+        ]);
+
+        // Automatically log in the new user
+        Auth::login($user);
+
+        return redirect($this->redirectTo)
+            ->with('success', 'Account created successfully!');
+    }
+
+    /**
+     * Show forgot password form.
+     */
+    public function showForgotPasswordForm()
+    {
+        return view('auth.forgot-password');
+    }
+
+    /**
+     * Handle forgot password request.
+     */
+    public function forgotPassword(Request $request)
+    {
+        $request->validate(['email' => 'required|email']);
+
+        // For simplicity, we'll just show a message
+        // In production, you would implement password reset functionality
+        return back()->with('status', 
+            'If this email exists in our system, password reset instructions will be sent.'
+        );
+    }
+
+    /**
+     * Show reset password form.
+     */
+    public function showResetPasswordForm(Request $request)
+    {
+        return view('auth.reset-password', ['token' => $request->token]);
     }
 
     /**
      * Log the user out of the application.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\RedirectResponse
      */
     public function logout(Request $request)
     {
         Auth::logout();
-
         $request->session()->invalidate();
         $request->session()->regenerateToken();
-
         return redirect('/');
     }
 }

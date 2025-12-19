@@ -116,7 +116,7 @@
         <div class="col-lg-4">
             <div class="card shadow-sm mb-4">
                 <div class="card-header bg-white">
-                    <h5 class="card-title mb-0">Recent Transactions</h5>
+                    <h5 class="card-title mb-0">Recent Activity Logs</h5>
                 </div>
                 <div class="card-body p-0">
                     <ul class="list-group list-group-flush">
@@ -134,15 +134,24 @@
                                         </span>
                                     @endif
                                 </div>
-                                <div>
+                                <div class="flex-grow-1">
                                     <div class="fw-semibold">
                                         {{ abs($transaction->quantity_change) }} 
                                         {{ $transaction->quantity_change > 0 ? 'added' : 'removed' }}
+                                        <span class="text-muted">by</span>
+                                        <span class="text-primary">
+                                            {{ $transaction->user->name ?? 'System' }}
+                                        </span>
                                     </div>
-                                    <small class="text-muted">{{ $transaction->created_at->format('M d, Y h:i A') }}</small>
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <small class="text-muted">{{ $transaction->created_at->format('M d, Y h:i A') }}</small>
+                                        @if($transaction->order_id)
+                                        <small class="text-muted">Order #{{ $transaction->order_id }}</small>
+                                        @endif
+                                    </div>
                                     @if($transaction->notes)
-                                    <div class="text-truncate" style="max-width: 200px;" title="{{ $transaction->notes }}">
-                                        {{ $transaction->notes }}
+                                    <div class="text-truncate mt-1" style="max-width: 200px;" title="{{ $transaction->notes }}">
+                                        <small><i class="bi bi-chat-left-text me-1"></i>{{ $transaction->notes }}</small>
                                     </div>
                                     @endif
                                 </div>

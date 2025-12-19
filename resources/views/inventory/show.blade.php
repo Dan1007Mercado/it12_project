@@ -67,7 +67,7 @@
                     
                     <div class="d-grid gap-2 mt-4">
                         <a href="{{ route('inventory.adjust', $item->id) }}" class="btn btn-primary">
-                            <i class="bi bi-sliders me-1"></i> Adjust Stock
+                            <i class="bi bi-sliders me-1"></i> Add Stock
                         </a>
                     </div>
                 </div>
@@ -79,12 +79,12 @@
             <!-- Summary Stats Card -->
             <div class="card shadow-sm">
                 <div class="card-header bg-white">
-                    <h5 class="card-title mb-0">Transaction Summary</h5>
+                    <h5 class="card-title mb-0">Product Summary</h5>
                 </div>
                 <div class="card-body p-0">
                     <ul class="list-group list-group-flush">
                         <li class="list-group-item d-flex justify-content-between align-items-center">
-                            Total Transactions
+                            Total Logs
                             <span class="badge bg-primary rounded-pill">{{ $transactions->count() }}</span>
                         </li>
                         <li class="list-group-item d-flex justify-content-between align-items-center">
@@ -104,7 +104,7 @@
             <!-- Transaction History Card -->
             <div class="card shadow-sm">
                 <div class="card-header bg-white d-flex justify-content-between align-items-center">
-                    <h5 class="card-title mb-0">Transaction History</h5>
+                    <h5 class="card-title mb-0">Inventory Logs</h5>
                     <div class="dropdown">
                         <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
                             <i class="bi bi-filter me-1"></i> Filter

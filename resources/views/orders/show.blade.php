@@ -26,6 +26,11 @@
                             <span class="badge {{ $order->order_status === 'completed' ? 'bg-success' : ($order->order_status === 'pending' ? 'bg-warning text-dark' : 'bg-danger') }}">
                                 {{ ucfirst($order->order_status) }}
                             </span>
+                            @if($order->is_senior_pwd)
+                                <span class="badge {{ $order->discount_type === 'senior' ? 'badge-senior' : 'badge-pwd' }} ms-1">
+                                    {{ $order->discount_type === 'senior' ? 'Senior' : 'PWD' }}
+                                </span>
+                            @endif
                         </div>
                     </div>
                 </div>
@@ -128,14 +133,58 @@
                                     </td>
                                 </tr>
                                 @endif
+                                
+                                @if($order->is_senior_pwd && $order->discount_amount > 0)
+                                <tr class="table-success">
+                                    <td colspan="3" class="text-end fw-semibold">
+                                        <i class="bi bi-person-badge me-1"></i>
+                                        Senior/PWD Discount ({{ $order->discount_percentage ?? 20 }}%)
+                                        @if($order->senior_pwd_id)
+                                            <br><small class="text-muted fw-normal">ID: {{ $order->senior_pwd_id }}</small>
+                                        @endif
+                                    </td>
+                                    <td class="text-end fw-semibold text-success">
+                                        -₱{{ number_format($order->discount_amount, 2) }}
+                                    </td>
+                                </tr>
+                                @endif
+                                
+                                @if($order->vat_amount > 0)
+                                <tr class="table-info">
+                                    <td colspan="3" class="text-end fw-semibold">
+                                        <i class="bi bi-percent me-1"></i>
+                                        VAT ({{ $order->vat_percentage ?? 12 }}%)
+                                    </td>
+                                    <td class="text-end fw-semibold text-info">₱{{ number_format($order->vat_amount, 2) }}</td>
+                                </tr>
+                                @endif
                             </tbody>
                             <tfoot>
                                 <tr class="table-primary">
-                                    <th colspan="3">Total</th>
-                                    <th class="text-end">₱{{ number_format($order->total_amount, 2) }}</th>
+                                    <th colspan="3" class="text-end">Total</th>
+                                    <th class="text-end fs-5">₱{{ number_format($order->total_amount, 2) }}</th>
                                 </tr>
                             </tfoot>
                         </table>
+                        
+                        <div class="mt-3">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <p class="mb-1">
+                                        <span class="text-muted">Subtotal:</span>
+                                        <span class="ms-2 fw-semibold">₱{{ number_format($order->subtotal_amount ?? ($order->quantity * $order->water_price) + ($order->is_delivery ? ($order->quantity * $order->delivery_fee) : 0), 2) }}</span>
+                                    </p>
+                                </div>
+                                <div class="col-md-6">
+                                    @if($order->is_senior_pwd)
+                                    <p class="mb-1">
+                                        <span class="text-muted">Discount Applied:</span>
+                                        <span class="ms-2 fw-semibold text-success">{{ $order->discount_percentage ?? 20 }}%</span>
+                                    </p>
+                                    @endif
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
                 <div class="card-footer bg-white">
@@ -258,6 +307,77 @@
             
             <div class="card shadow-sm mb-4">
                 <div class="card-header bg-white">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="card-title mb-0">Payment Summary</h5>
+                        @if($order->is_senior_pwd)
+                        <span class="badge {{ $order->discount_type === 'senior' ? 'badge-senior' : 'badge-pwd' }}">
+                            {{ $order->discount_type === 'senior' ? 'Senior' : 'PWD' }}
+                        </span>
+                        @endif
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Subtotal</span>
+                        <span>₱{{ number_format($order->subtotal_amount ?? ($order->quantity * $order->water_price) + ($order->is_delivery ? ($order->quantity * $order->delivery_fee) : 0), 2) }}</span>
+                    </div>
+                    
+                    @if($order->is_senior_pwd && $order->discount_amount > 0)
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">
+                            <i class="bi bi-person-badge me-1"></i>
+                            Discount ({{ $order->discount_percentage ?? 20 }}%)
+                        </span>
+                        <span class="text-success">-₱{{ number_format($order->discount_amount, 2) }}</span>
+                    </div>
+                    @endif
+                    
+                    @if($order->vat_amount > 0)
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">
+                            <i class="bi bi-percent me-1"></i>
+                            VAT ({{ $order->vat_percentage ?? 12 }}%)
+                        </span>
+                        <span>₱{{ number_format($order->vat_amount, 2) }}</span>
+                    </div>
+                    @endif
+                    
+                    <hr>
+                    
+                    <div class="d-flex justify-content-between fw-bold">
+                        <span>Total Amount</span>
+                        <span class="fs-5">₱{{ number_format($order->total_amount, 2) }}</span>
+                    </div>
+                    
+                    <hr>
+                    
+                    <div class="mt-3">
+                        <p class="mb-1">
+                            <span class="text-muted">Payment Status:</span>
+                            <span class="badge {{ $order->payment_status === 'paid' ? 'bg-success' : 'bg-warning text-dark' }} ms-2">
+                                {{ ucfirst($order->payment_status) }}
+                            </span>
+                        </p>
+                        
+                        @if($order->payment_status === 'paid')
+                        <p class="mb-1">
+                            <span class="text-muted">Payment Method:</span>
+                            <span class="ms-2">{{ ucfirst($order->payment_method) }}</span>
+                        </p>
+                        
+                        @if($order->payment_method === 'gcash' && $order->payment_reference)
+                        <p class="mb-0">
+                            <span class="text-muted">Reference No:</span>
+                            <span class="ms-2">{{ $order->payment_reference }}</span>
+                        </p>
+                        @endif
+                        @endif
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-white">
                     <h5 class="card-title mb-0">Customer's Recent Orders</h5>
                 </div>
                 <div class="card-body p-0">
@@ -300,7 +420,7 @@
 
 <!-- Receipt Print Template (Hidden) -->
 <div id="receipt-template" class="d-none">
-    <div style="max-width: 300px; font-family: 'Courier New', monospace;">
+    <div style="max-width: 300px; font-family: 'Courier New', monospace; padding: 20px;">
         <div style="text-align: center; margin-bottom: 20px;">
             <h3 style="margin-bottom: 5px;"><span style="color: #01579B;">CLEAR</span><span style="color: #00B8D4;">pro</span> Water Station</h3>
             <p style="margin: 5px 0;">Refilling Station</p>
@@ -311,6 +431,14 @@
             <p style="margin: 2px 0;"><strong>Order #:</strong> {{ $order->id }}</p>
             <p style="margin: 2px 0;"><strong>Customer:</strong> {{ $order->customer->name }}</p>
             <p style="margin: 2px 0;"><strong>Date:</strong> {{ $order->created_at->format('M d, Y') }}</p>
+            @if($order->is_senior_pwd)
+            <p style="margin: 2px 0;">
+                <strong>Discount:</strong> {{ $order->discount_type === 'senior' ? 'Senior Citizen' : 'PWD' }}
+                @if($order->senior_pwd_id)
+                    <br>ID: {{ $order->senior_pwd_id }}
+                @endif
+            </p>
+            @endif
         </div>
         
         <div style="margin-bottom: 15px;">
@@ -331,13 +459,60 @@
                 <tr>
                     <td style="text-align: left;">Delivery</td>
                     <td style="text-align: right;">{{ $order->quantity }}</td>
-                    <td style="text-align: right;">₱{{ number_format($order->delivery_fee, 2) }}</td>
-                    <td style="text-align: right;">₱{{ number_format($order->quantity * $order->delivery_fee, 2) }}</td>
+                    <td style="text-align: right;">
+                        @if($order->delivery_fee == 0)
+                            FREE
+                        @else
+                            ₱{{ number_format($order->delivery_fee, 2) }}
+                        @endif
+                    </td>
+                    <td style="text-align: right;">
+                        @if($order->delivery_fee == 0)
+                            FREE
+                        @else
+                            ₱{{ number_format($order->quantity * $order->delivery_fee, 2) }}
+                        @endif
+                    </td>
                 </tr>
                 @endif
+                
+                <!-- Subtotal Row -->
                 <tr>
-                    <td colspan="3" style="text-align: right; padding-top: 10px;"><strong>Total</strong></td>
-                    <td style="text-align: right; padding-top: 10px;"><strong>₱{{ number_format($order->total_amount, 2) }}</strong></td>
+                    <td colspan="3" style="text-align: right; padding-top: 5px; border-top: 1px dashed #ccc;">
+                        <strong>Subtotal</strong>
+                    </td>
+                    <td style="text-align: right; padding-top: 5px; border-top: 1px dashed #ccc;">
+                        <strong>₱{{ number_format($order->subtotal_amount ?? ($order->quantity * $order->water_price) + ($order->is_delivery ? ($order->quantity * $order->delivery_fee) : 0), 2) }}</strong>
+                    </td>
+                </tr>
+                
+                @if($order->is_senior_pwd && $order->discount_amount > 0)
+                <tr>
+                    <td colspan="3" style="text-align: right;">
+                        Discount ({{ $order->discount_percentage ?? 20 }}%)
+                    </td>
+                    <td style="text-align: right; color: #dc3545;">
+                        -₱{{ number_format($order->discount_amount, 2) }}
+                    </td>
+                </tr>
+                @endif
+                
+                @if($order->vat_amount > 0)
+                <tr>
+                    <td colspan="3" style="text-align: right;">
+                        VAT ({{ $order->vat_percentage ?? 12 }}%)
+                    </td>
+                    <td style="text-align: right;">₱{{ number_format($order->vat_amount, 2) }}</td>
+                </tr>
+                @endif
+                
+                <tr>
+                    <td colspan="3" style="text-align: right; padding-top: 10px; border-top: 1px dashed #000;">
+                        <strong>TOTAL</strong>
+                    </td>
+                    <td style="text-align: right; padding-top: 10px; border-top: 1px dashed #000;">
+                        <strong>₱{{ number_format($order->total_amount, 2) }}</strong>
+                    </td>
                 </tr>
             </table>
         </div>
@@ -346,15 +521,83 @@
             <p style="margin: 2px 0;"><strong>Payment Status:</strong> {{ ucfirst($order->payment_status) }}</p>
             @if($order->payment_status === 'paid')
             <p style="margin: 2px 0;"><strong>Payment Method:</strong> {{ ucfirst($order->payment_method) }}</p>
+            @if($order->payment_method === 'gcash' && $order->payment_reference)
+            <p style="margin: 2px 0;"><strong>Reference:</strong> {{ $order->payment_reference }}</p>
+            @endif
             @endif
         </div>
         
         <div style="text-align: center; margin-top: 30px;">
             <p style="margin: 5px 0;">Thank you for your purchase!</p>
-            <p style="margin: 5px 0;">Please bring empty containers on your next order.</p>
+            <p style="margin: 5px 0;">Feel Free to Contact Us.</p>
+            
         </div>
     </div>
 </div>
+@endsection
+
+@section('styles')
+<style>
+.avatar-circle {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-weight: bold;
+    font-size: 1.2rem;
+}
+
+.badge-senior {
+    background-color: #ff6b6b !important;
+    color: white !important;
+}
+
+.badge-pwd {
+    background-color: #4ecdc4 !important;
+    color: white !important;
+}
+
+.table-success {
+    background-color: rgba(40, 167, 69, 0.1) !important;
+}
+
+.table-success td {
+    border-color: rgba(40, 167, 69, 0.2) !important;
+}
+
+.table-info {
+    background-color: rgba(23, 162, 184, 0.1) !important;
+}
+
+.table-info td {
+    border-color: rgba(23, 162, 184, 0.2) !important;
+}
+
+.list-group-item-action:hover {
+    background-color: #f8f9fa;
+}
+
+@media print {
+    body * {
+        visibility: hidden;
+    }
+    #receipt-template, #receipt-template * {
+        visibility: visible;
+    }
+    #receipt-template {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+    }
+    .no-print {
+        display: none !important;
+    }
+}
+</style>
 @endsection
 
 @section('scripts')
@@ -362,7 +605,7 @@
 function printReceipt() {
     const receiptWindow = window.open('', '_blank');
     receiptWindow.document.write('<html><head><title>Order Receipt</title>');
-    receiptWindow.document.write('<style>body { font-family: Arial, sans-serif; }</style>');
+    receiptWindow.document.write('<style>body { font-family: Arial, sans-serif; } @media print { body { margin: 0; padding: 0; } }</style>');
     receiptWindow.document.write('</head><body>');
     receiptWindow.document.write(document.getElementById('receipt-template').innerHTML);
     receiptWindow.document.write('</body></html>');
@@ -370,7 +613,6 @@ function printReceipt() {
     
     receiptWindow.onload = function() {
         receiptWindow.print();
-        //receiptWindow.close();
     };
 }
 </script>

@@ -1,5 +1,5 @@
 <?php
-// app/Models/User.php
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -20,6 +20,7 @@ class User extends Authenticatable
         'email',
         'password',
         'role',
+        'is_active',
     ];
 
     /**
@@ -33,9 +34,17 @@ class User extends Authenticatable
     ];
 
     /**
+     * The attributes that should be cast.
+     *
+     * @var array<string, string>
+     */
+    protected $casts = [
+        'email_verified_at' => 'datetime',
+        'is_active' => 'boolean',
+    ];
+
+    /**
      * Check if user is owner/manager
-     * 
-     * @return bool
      */
     public function isOwner()
     {
@@ -43,9 +52,15 @@ class User extends Authenticatable
     }
 
     /**
+     * Check if user is admin (master account)
+     */
+    public function isAdmin()
+    {
+        return $this->email === 'admin@gmail.com';
+    }
+
+    /**
      * Check if user is delivery personnel
-     * 
-     * @return bool
      */
     public function isDelivery()
     {
@@ -54,12 +69,18 @@ class User extends Authenticatable
 
     /**
      * Check if user is helper
-     * 
-     * @return bool
      */
     public function isHelper()
     {
         return $this->role === 'helper';
+    }
+
+    /**
+     * Check if user is active
+     */
+    public function isActive()
+    {
+        return $this->is_active;
     }
 
     /**
@@ -76,5 +97,29 @@ class User extends Authenticatable
     public function deliveries()
     {
         return $this->hasMany(Order::class, 'delivery_user_id');
+    }
+
+    /**
+     * Scope for active users
+     */
+    public function scopeActive($query)
+    {
+        return $query->where('is_active', true);
+    }
+
+    /**
+     * Create the master admin user
+     */
+    public static function createMasterAdmin()
+    {
+        return self::firstOrCreate(
+            ['email' => 'admin@gmail.com'],
+            [
+                'name' => 'Master Admin',
+                'password' => bcrypt('admin123'),
+                'role' => 'owner',
+                'is_active' => true,
+            ]
+        );
     }
 }

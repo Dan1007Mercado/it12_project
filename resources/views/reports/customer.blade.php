@@ -221,8 +221,8 @@
                             <input type="date" class="form-control" id="end_date" name="end_date" value="{{ request('end_date', $endDate->format('Y-m-d')) }}">
                         </div>
                         <div class="col-md-4">
-                            <button type="submit" class="btn btn-primary w-100" onclick="showLoading()">
-                                <i class="bi bi-search me-1"></i> Generate Report
+                            <button type="submit" class="btn btn-primary " style="width:300px" onclick="showLoading()">
+                                <i class="bi bi-search me-1"></i> Filter Customer Enagement
                             </button>
                         </div>
                     </form>
@@ -422,7 +422,14 @@ document.addEventListener('DOMContentLoaded', function() {
         window.location = url.toString();
     };
     window.showLoading = function() {
-        document.getElementById('loadingOverlay').style.display = 'flex';
+        if (loadingOverlay) {
+            loadingOverlay.style.display = 'flex';
+            
+            // Auto-hide after 10 seconds (should be enough time for export)
+            setTimeout(function() {
+                loadingOverlay.style.display = 'none';
+            }, 5000); // 10 seconds
+        }
     };
     if (document.getElementById('reportForm')) {
         document.getElementById('reportForm').addEventListener('submit', function() {

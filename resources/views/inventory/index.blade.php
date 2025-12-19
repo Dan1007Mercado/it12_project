@@ -336,12 +336,12 @@
                                         </li>
                                         <li>
                                             <a class="dropdown-item" href="{{ route('inventory.adjust', $item->id) }}">
-                                                <i class="bi bi-sliders me-2"></i> Adjust Stock
+                                                <i class="bi bi-sliders me-2"></i> Add Stock
                                             </a>
                                         </li>
                                         <li>
                                             <a class="dropdown-item" href="{{ route('inventory.edit', $item->id) }}">
-                                                <i class="bi bi-pencil me-2"></i> Edit
+                                                <i class="bi bi-pencil me-2"></i> Edit Item
                                             </a>
                                         </li>
                                         <li><hr class="dropdown-divider"></li>

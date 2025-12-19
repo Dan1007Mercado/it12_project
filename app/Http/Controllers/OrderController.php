@@ -92,51 +92,64 @@ class OrderController extends Controller
      * @return \Illuminate\Http\RedirectResponse
      */
     public function store(Request $request)
-    {
-        $validated = $request->validate([
-            'customer_id' => 'required|exists:customers,id',
-            'quantity' => 'required|integer|min:1',
-            'water_type' => 'required|in:alkaline,distilled',
-            'water_price' => 'required|numeric|min:0',
-            'is_delivery' => 'boolean',
-            'delivery_fee' => 'nullable|numeric|min:0',
-            'delivery_user_id' => 'nullable|exists:users,id',
-            'delivery_date' => 'nullable|date',
-            'payment_status' => 'required|in:paid,unpaid',
-            'payment_method' => 'required|in:cash,gcash,none',
-            'payment_reference' => 'nullable|string|max:255',
-            'order_status' => 'required|in:pending,completed,cancelled',
-            'notes' => 'nullable|string',
-        ]);
-        
-        $validated['is_delivery'] = $request->has('is_delivery');
-        $validated['user_id'] = auth()->id();
-        
-        // Calculate delivery fee: Free if quantity is 3 or more
-        $defaultDeliveryFee = 5.00;
-        if ($validated['is_delivery']) {
-            if ($validated['quantity'] >= 3) {
-                // Free delivery for 3 or more containers
-                $validated['delivery_fee'] = 0;
+        {
+            $validated = $request->validate([
+                'customer_id' => 'required|exists:customers,id',
+                'quantity' => 'required|integer|min:1',
+                'water_type' => 'required|in:alkaline,distilled',
+                'water_price' => 'required|numeric|min:0',
+                'is_delivery' => 'boolean',
+                'delivery_fee' => 'nullable|numeric|min:0',
+                'delivery_user_id' => 'nullable|exists:users,id',
+                'delivery_date' => 'nullable|date',
+                'is_senior_pwd' => 'boolean',
+                'senior_pwd_id' => 'nullable|string|max:50',
+                'discount_type' => 'nullable|in:senior,pwd',
+                'discount_percentage' => 'nullable|numeric',
+                'discount_amount' => 'nullable|numeric',
+                'vat_percentage' => 'nullable|numeric',
+                'vat_amount' => 'nullable|numeric',
+                'subtotal_amount' => 'required|numeric',
+                'total_amount' => 'required|numeric',
+                'payment_status' => 'required|in:paid,unpaid',
+                'payment_method' => 'required|in:cash,gcash,none',
+                'payment_reference' => 'nullable|string|max:255',
+                'order_status' => 'required|in:pending,completed,cancelled',
+                'notes' => 'nullable|string',
+            ]);
+            
+            $validated['is_delivery'] = $request->has('is_delivery');
+            $validated['is_senior_pwd'] = $request->has('is_senior_pwd');
+            $validated['user_id'] = auth()->id();
+            
+            // Set default VAT percentage if not provided
+            $validated['vat_percentage'] = $validated['vat_percentage'] ?? 12;
+            
+            // Set default discount percentage for senior/PWD
+            if ($validated['is_senior_pwd']) {
+                $validated['discount_percentage'] = $validated['discount_percentage'] ?? 20;
             } else {
-                // Charge delivery fee for less than 3 containers
-                $validated['delivery_fee'] = $validated['delivery_fee'] ?? $defaultDeliveryFee;
+                $validated['discount_percentage'] = 0;
+                $validated['discount_amount'] = 0;
             }
-        } else {
-            $validated['delivery_fee'] = 0;
+            
+            // Calculate delivery fee: Free if quantity is 3 or more
+            $defaultDeliveryFee = 5.00;
+            if ($validated['is_delivery']) {
+                if ($validated['quantity'] >= 3) {
+                    $validated['delivery_fee'] = 0;
+                } else {
+                    $validated['delivery_fee'] = $validated['delivery_fee'] ?? $defaultDeliveryFee;
+                }
+            } else {
+                $validated['delivery_fee'] = 0;
+            }
+            
+            $order = \App\Models\Order::create($validated);
+            
+            return redirect()->route('orders.show', $order->id)
+                ->with('success', 'Order created successfully!');
         }
-        
-        // Calculate total amount
-        $waterTotal = $validated['quantity'] * $validated['water_price'];
-        $deliveryTotal = $validated['is_delivery'] ? ($validated['quantity'] * $validated['delivery_fee']) : 0;
-        $validated['total_amount'] = $waterTotal + $deliveryTotal;
-        
-        $order = \App\Models\Order::create($validated);
-        
-        return redirect()->route('orders.show', $order->id)
-            ->with('success', 'Order created successfully!');
-    }
-
     /**
      * Display the order details.
      *
@@ -347,5 +360,43 @@ class OrderController extends Controller
         
         return redirect()->route('orders.index')
             ->with('success', 'Order deleted successfully!');
+    }
+    public function storeCustomerFromOrder(Request $request)
+    {
+        try {
+            $validated = $request->validate([
+                'name' => 'required|string|max:255',
+                'phone' => 'required|string|max:20|unique:customers,phone',
+                'block' => 'nullable|string|max:255',
+                'street' => 'nullable|string|max:255',
+                'barangay' => 'nullable|string|max:255',
+                'city' => 'nullable|string|max:255',
+                'province' => 'nullable|string|max:255',
+                'zip_code' => 'nullable|string|max:10',
+                'address' => 'nullable|string',
+                'is_regular' => 'boolean',
+            ]);
+            
+            $validated['is_regular'] = $request->has('is_regular');
+            
+            // Create the customer
+            $customer = \App\Models\Customer::create($validated);
+            
+            return response()->json([
+                'success' => true,
+                'customer' => [
+                    'id' => $customer->id,
+                    'name' => $customer->name,
+                    'phone' => $customer->phone,
+                    'full_address' => $customer->full_address,
+                    'is_regular' => $customer->is_regular,
+                ]
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage()
+            ], 422);
+        }
     }
 }

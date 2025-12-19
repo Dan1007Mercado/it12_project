@@ -142,7 +142,7 @@
                             <th>Total</th>
                             <th class="text-center">Status</th>
                             <th class="text-center">Payment</th>
-                            <th>Delivery Person</th>
+                            <th>Assigned Delivery Personnel</th>
                             <th class="text-end">Actions</th>
                         </tr>
                     </thead>

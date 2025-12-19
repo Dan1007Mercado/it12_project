@@ -1,0 +1,18 @@
+/* Add to your CSS */
+.badge-senior {
+    background-color: #ff6b6b;
+    color: white;
+}
+
+.badge-pwd {
+    background-color: #4ecdc4;
+    color: white;
+}
+
+.table-success .text-success {
+    font-weight: bold;
+}
+
+.table-info .text-info {
+    font-weight: bold;
+}

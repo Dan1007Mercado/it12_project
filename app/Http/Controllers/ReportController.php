@@ -34,7 +34,7 @@ class ReportController extends Controller
      */
     public function salesReport(Request $request)
     {
-        $reportPeriod = $request->period ?? 'custom';
+        $reportPeriod = $request->period ?? 'monthly';
         $granularity = $request->granularity ?? 'daily';
         $perPage = in_array($request->per_page, [10, 20, 50, 100]) ? $request->per_page : 20;
         
@@ -44,6 +44,7 @@ class ReportController extends Controller
             $endDate = Carbon::today()->endOfDay();
         } elseif ($reportPeriod === 'weekly') {
             $startDate = Carbon::now()->startOfWeek();
+            
             $endDate = Carbon::now()->endOfWeek()->endOfDay();
         } elseif ($reportPeriod === 'monthly') {
             $startDate = Carbon::now()->startOfMonth();
@@ -197,7 +198,7 @@ class ReportController extends Controller
      */
     public function deliveryReport(Request $request)
     {
-        $reportPeriod = $request->period ?? 'custom';
+        $reportPeriod = $request->period ?? 'monthly';
         $granularity = $request->granularity ?? 'daily';
         $perPage = in_array($request->per_page, [10, 20, 50, 100]) ? $request->per_page : 20;
         $filterStatus = $request->status ?? 'all';
@@ -424,7 +425,7 @@ class ReportController extends Controller
      */
     public function customerReport(Request $request)
     {
-        $reportPeriod = $request->period ?? 'custom';
+        $reportPeriod = $request->period ?? 'monthly';
         $perPage = in_array($request->per_page, [10, 20, 50, 100]) ? $request->per_page : 20;
         
         // Calculate date range based on period
@@ -559,7 +560,7 @@ class ReportController extends Controller
      */
     public function inventoryReport(Request $request)
     {
-        $reportPeriod = $request->period ?? 'custom';
+        $reportPeriod = $request->period ?? 'monthly';
         $perPage = in_array($request->per_page, [10, 20, 50, 100]) ? $request->per_page : 20;
         
         // Calculate date range based on period
@@ -662,7 +663,7 @@ class ReportController extends Controller
     public function exportSalesReport(Request $request)
     {
         $format = $request->get('format', 'pdf');
-        $reportPeriod = $request->period ?? 'custom';
+        $reportPeriod = $request->period ?? 'monthly';
         $granularity = $request->granularity ?? 'daily';
         
         // Calculate date range based on period (same logic as salesReport)
@@ -879,7 +880,7 @@ class ReportController extends Controller
     public function exportDeliveryReport(Request $request)
     {
         $format = $request->get('format', 'pdf');
-        $reportPeriod = $request->period ?? 'custom';
+        $reportPeriod = $request->period ?? 'monthly';
         $filterStatus = $request->status ?? 'all';
         $filterDriver = $request->driver ?? 'all';
         
@@ -1088,7 +1089,7 @@ class ReportController extends Controller
     public function exportCustomerReport(Request $request)
     {
         $format = $request->get('format', 'pdf');
-        $reportPeriod = $request->period ?? 'custom';
+        $reportPeriod = $request->period ?? 'monthly';
         
         // Calculate date range based on period
         if ($reportPeriod === 'daily') {
@@ -1280,7 +1281,7 @@ class ReportController extends Controller
     public function exportInventoryReport(Request $request)
     {
         $format = $request->get('format', 'pdf');
-        $reportPeriod = $request->period ?? 'custom';
+        $reportPeriod = $request->period ?? 'monthly';
         
         // Calculate date range based on period
         if ($reportPeriod === 'daily') {

@@ -297,7 +297,7 @@
     <div class="card-body">
         <div class="row">
             <div class="col-lg-8">
-                <h5 class="card-title mb-3">Report Period</h5>
+                <h5 class="card-title mb-3">Activity Logs Filter</h5>
                 <div class="btn-group-report mb-3">
                     <a href="{{ route('reports.inventory', ['period' => 'daily', 'item_type' => request('item_type', 'all')]) }}" 
                        class="btn btn-report {{ $reportPeriod == 'daily' ? 'btn-primary active' : 'btn-outline-primary' }}">
@@ -328,7 +328,7 @@
                     </div>
                     <div class="col-md-4">
                         <button type="submit" class="btn btn-primary w-100" onclick="showLoading()">
-                            <i class="bi bi-search me-1"></i> Generate Report
+                            <i class="bi bi-search me-1"></i> Filter Activity Logs
                         </button>
                     </div>
                 </form>
@@ -439,7 +439,7 @@
 @endcomponent
 
 <!-- Inventory Transactions Table -->
-@component('components.datatable', ['header' => 'Inventory Transaction History', 'headerActions' => '<span class="text-muted">' . $inventoryLogs->total() . ' transactions</span>'])
+@component('components.datatable', ['header' => 'Inventory Logs'])
     <table class="table table-hover align-middle mb-0">
         <thead class="table-light">
             <tr>
@@ -626,7 +626,13 @@ document.addEventListener('DOMContentLoaded', function() {
     };
     
     window.showLoading = function() {
-        document.getElementById('loadingOverlay').style.display = 'flex';
+        const loadingOverlay = document.getElementById('loadingOverlay');
+        if (loadingOverlay) {
+            loadingOverlay.style.display = 'flex';
+        }   
+        setTimeout(() => {
+            loadingOverlay.style.display = 'none';
+        }, 5000);
     };
     
     document.getElementById('reportForm').addEventListener('submit', function() {

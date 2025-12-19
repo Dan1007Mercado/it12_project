@@ -300,9 +300,8 @@
                         <input type="date" class="form-control" id="end_date" name="end_date" value="{{ request('end_date', $endDate->format('Y-m-d')) }}">
                     </div>
                     <div class="col-md-4">
-                        <button type="submit" class="btn btn-primary w-100" onclick="showLoading()">
-                            <i class="bi bi-search me-1"></i> Generate Report
-                        </button>
+                        <button type="submit" class="btn btn-primary" style="width:275px" onclick="showLoading()">
+                            <i class="bi bi-graph-up me-1"></i> Filter Delivery Performance                        </button>
                     </div>
                 </form>
             </div>
@@ -676,7 +675,14 @@ document.addEventListener('DOMContentLoaded', function() {
     
     // Show loading indicator
     window.showLoading = function() {
-        document.getElementById('loadingOverlay').style.display = 'flex';
+        if (loadingOverlay) {
+            loadingOverlay.style.display = 'flex';
+            
+            // Auto-hide after 10 seconds (should be enough time for export)
+            setTimeout(function() {
+                loadingOverlay.style.display = 'none';
+            }, 5000); // 10 seconds
+        }
     };
     
     // Add loading indicator to the form submit

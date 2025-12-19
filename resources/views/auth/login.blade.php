@@ -4,7 +4,7 @@
 
 @section('content')
 <style>
-    .login-page {
+    .auth-page {
         min-height: calc(100vh - 76px);
         display: flex;
         align-items: center;
@@ -15,7 +15,7 @@
         padding: 2rem 1rem;
     }
     
-    .login-page::before {
+    .auth-page::before {
         content: '';
         position: absolute;
         top: 0;
@@ -27,14 +27,14 @@
         z-index: 0;
     }
     
-    .login-container {
+    .auth-container {
         position: relative;
         z-index: 10;
         width: 100%;
         max-width: 450px;
     }
     
-    .login-card {
+    .auth-card {
         background: rgba(255, 255, 255, 0.95);
         backdrop-filter: blur(20px);
         border-radius: 2rem;
@@ -55,12 +55,12 @@
         }
     }
     
-    .login-header {
+    .auth-header {
         text-align: center;
         margin-bottom: 2.5rem;
     }
     
-    .login-logo {
+    .auth-logo {
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -73,7 +73,7 @@
         position: relative;
     }
     
-    .login-logo .water-drop {
+    .auth-logo .water-drop {
         width: 50px;
         height: 50px;
         background-color: white;
@@ -91,7 +91,7 @@
         }
     }
     
-    .login-header h2 {
+    .auth-header h2 {
         font-size: 2rem;
         font-weight: 800;
         color: #01579B;
@@ -99,7 +99,7 @@
         letter-spacing: -0.02em;
     }
     
-    .login-header p {
+    .auth-header p {
         color: #606f7b;
         font-size: 1rem;
         margin: 0;
@@ -197,7 +197,7 @@
         text-decoration: underline;
     }
     
-    .btn-login {
+    .btn-auth {
         width: 100%;
         padding: 1rem;
         background: linear-gradient(135deg, #00B8D4, #01579B);
@@ -212,50 +212,65 @@
         align-items: center;
         justify-content: center;
         gap: 0.5rem;
+        margin-bottom: 1rem;
     }
     
-    .btn-login:hover {
+    .btn-auth:hover {
         transform: translateY(-2px);
         box-shadow: 0 8px 25px rgba(0, 184, 212, 0.4);
         background: linear-gradient(135deg, #01579B, #00B8D4);
     }
     
-    .btn-login:active {
+    .btn-auth:active {
         transform: translateY(0);
     }
     
-    .divider {
-        display: flex;
-        align-items: center;
-        margin: 2rem 0;
-        color: #CFD8DC;
+    .btn-outline {
+        background: transparent;
+        border: 2px solid #00B8D4;
+        color: #00B8D4;
+        box-shadow: none;
     }
     
-    .divider::before,
-    .divider::after {
-        content: '';
-        flex: 1;
-        height: 1px;
-        background: #CFD8DC;
+    .btn-outline:hover {
+        background: rgba(0, 184, 212, 0.1);
     }
     
-    .divider span {
-        padding: 0 1rem;
-        font-size: 0.875rem;
+    .auth-links {
+        text-align: center;
+        margin-top: 1.5rem;
+        color: #606f7b;
     }
     
+    .auth-links a {
+        color: #00B8D4;
+        text-decoration: none;
+        font-weight: 500;
+        margin: 0 0.5rem;
+    }
+    
+    .auth-links a:hover {
+        text-decoration: underline;
+    }
 </style>
 
-<div class="login-page">
-    <div class="login-container">
-        <div class="login-card">
-            <div class="login-header">
-                <div class="login-logo">
+<div class="auth-page">
+    <div class="auth-container">
+        <div class="auth-card">
+            <div class="auth-header">
+                <div class="auth-logo">
                     <div class="water-drop"></div>
                 </div>
                 <h2>Welcome Back</h2>
                 <p>Sign in to access your dashboard</p>
             </div>
+
+            @if (session('status'))
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                    {{ session('status') }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            @endif
 
             <form method="POST" action="{{ route('login') }}">
                 @csrf
@@ -286,11 +301,9 @@
                 <div class="form-group">
                     <div class="d-flex justify-content-between align-items-center">
                         <label for="password" class="form-label">{{ __('Password') }}</label>
-                        @if (Route::has('password.request'))
-                            <a class="forgot-password" href="{{ route('password.request') }}">
-                                {{ __('Forgot?') }}
-                            </a>
-                        @endif
+                        <a class="forgot-password" href="{{ route('password.request') }}">
+                            {{ __('Forgot Password?') }}
+                        </a>
                     </div>
                     <div class="input-wrapper">
                         <i class="bi bi-lock input-icon"></i>
@@ -318,11 +331,22 @@
                     </label>
                 </div>
 
-                <button type="submit" class="btn btn-login">
+                <button type="submit" class="btn btn-auth">
                     <i class="bi bi-box-arrow-in-right"></i>
                     <span>{{ __('Login') }}</span>
                 </button>
+
+                <a href="{{ route('register') }}" class="btn btn-auth btn-outline">
+                    <i class="bi bi-person-plus"></i>
+                    <span>{{ __('Create Account') }}</span>
+                </a>
             </form>
+
+            <div class="auth-links">
+                Need an account? <a href="{{ route('register') }}">Register here</a>
+                <br>
+                <small>Master Admin: admin@gmail.com / admin123</small>
+            </div>
         </div>
     </div>
 </div>
