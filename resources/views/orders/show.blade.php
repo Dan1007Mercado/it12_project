@@ -212,12 +212,27 @@
                         
                         @if($order->order_status === 'pending')
                         <div class="d-flex gap-2">
+                            {{-- Show Mark Complete button based on conditions --}}
+                            @if(
+                                // Condition 1: Anyone can complete non-delivery orders (walk-in/pickup)
+                                !$order->is_delivery ||
+                                
+                                // Condition 2: Anyone can complete paid orders
+                                $order->payment_status == 'paid' ||
+                                
+                                // Condition 3: Delivery rider can complete their assigned unpaid orders
+                                (auth()->user()->role == 'delivery' && $order->delivery_user_id == auth()->id()) ||
+                                
+                                // Condition 4: Admin/Helper can complete if no delivery rider assigned
+                                !$order->delivery_user_id
+                            )
                             <form method="POST" action="{{ route('orders.complete', $order->id) }}">
                                 @csrf
                                 <button type="submit" class="btn btn-success btn-sm">
                                     <i class="bi bi-check-circle me-1"></i> Mark as Completed
                                 </button>
                             </form>
+                            @endif
                             
                             <form method="POST" action="{{ route('orders.cancel', $order->id) }}" onsubmit="return confirm('Are you sure you want to cancel this order?')">
                                 @csrf
@@ -296,10 +311,18 @@
                         </a>
                         @endif
                         
-                        @if($order->order_status !== 'cancelled')
+                        {{-- Show Print Receipt button only for completed or paid orders --}}
+                        @if($order->order_status === 'completed' || $order->payment_status === 'paid')
                         <button type="button" class="btn btn-outline-success" onclick="printReceipt()">
                             <i class="bi bi-printer me-1"></i> Print Receipt
                         </button>
+                        @endif
+                        
+                        {{-- Show Record Payment button for pending unpaid non-delivery orders --}}
+                        @if($order->order_status === 'pending' && !$order->is_delivery && $order->payment_status === 'unpaid')
+                        <a href="{{ route('orders.edit', $order->id) }}" class="btn btn-outline-warning">
+                            <i class="bi bi-cash me-1"></i> Record Payment
+                        </a>
                         @endif
                     </div>
                 </div>

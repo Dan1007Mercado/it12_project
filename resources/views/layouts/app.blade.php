@@ -410,52 +410,88 @@
 <body class="{{ auth()->check() ? 'with-sidebar' : 'guest-layout' }}">
     <div id="app">
         @auth
+        @php
+            $user = auth()->user();
+            $userRole = $user->role ?? null;
+            $isDelivery = $userRole === 'delivery';
+            $isAdminOrHelper = $userRole === 'admin' || $userRole === 'helper' || $userRole === 'owner';
+        @endphp
+        
         <!-- Sidebar -->
         <aside class="sidebar">
             <div class="sidebar-header">
-                <a href="{{ route('dashboard') }}" class="sidebar-brand">
+                <a href="{{ $isAdminOrHelper ? route('dashboard') : route('deliveries.index') }}" class="sidebar-brand">
                     <div class="water-drop"></div>
                     <span><span class="brand-container"><span class="brand-clear">CLEAR</span><span class="brand-pro">pro</span></span> Water</span>
                 </a>
             </div>
             
             <nav class="sidebar-nav">
+                {{-- Dashboard - Only for Admin/Helper/Owner --}}
+                @if($isAdminOrHelper)
                 <div class="sidebar-nav-item">
                     <a href="{{ route('dashboard') }}" class="sidebar-nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">
                         <i class="bi bi-grid-3x3-gap"></i>
                         <span>Dashboard</span>
                     </a>
                 </div>
+                @endif
                 
+                {{-- Customers - Only for Admin/Helper/Owner --}}
+                @if($isAdminOrHelper)
                 <div class="sidebar-nav-item">
                     <a href="{{ route('customers.index') }}" class="sidebar-nav-link {{ request()->routeIs('customers.*') ? 'active' : '' }}">
                         <i class="bi bi-person-badge"></i>
                         <span>Customers</span>
                     </a>
                 </div>
+                @endif
                 
+                {{-- Deliveries - Visible to all authenticated users --}}
                 <div class="sidebar-nav-item">
                     <a href="{{ route('deliveries.index') }}" class="sidebar-nav-link {{ request()->routeIs('deliveries.*') ? 'active' : '' }}">
                         <i class="bi bi-truck-flatbed"></i>
-                        <span>Deliveries</span>
+                        <span>
+                            @if($isDelivery)
+                                My Deliveries
+                            @else
+                                Deliveries
+                            @endif
+                        </span>
+                        @if(!$isDelivery)
+                            @php
+                                $pendingDeliveries = \App\Models\Order::where('is_delivery', true)
+                                    ->where('order_status', 'pending')
+                                    ->count();
+                            @endphp
+                            @if($pendingDeliveries > 0)
+                                <span class="badge bg-warning text-dark ms-2">{{ $pendingDeliveries }}</span>
+                            @endif
+                        @endif
                     </a>
                 </div>
-                
+                {{-- Orders/Sales - Only for Admin/Helper/Owner --}}
+                @if($isAdminOrHelper)
                 <div class="sidebar-nav-item">
                     <a href="{{ route('orders.index') }}" class="sidebar-nav-link {{ request()->routeIs('orders.*') ? 'active' : '' }}">
                         <i class="bi bi-currency-dollar"></i>
                         <span>Sales</span>
                     </a>
                 </div>
+                @endif
                 
+                {{-- Inventory - Only for Admin/Helper/Owner --}}
+                @if($isAdminOrHelper)
                 <div class="sidebar-nav-item">
                     <a href="{{ route('inventory.index') }}" class="sidebar-nav-link {{ request()->routeIs('inventory.*') ? 'active' : '' }}">
                         <i class="bi bi-archive"></i>
                         <span>Inventory</span>
                     </a>
                 </div>
+                @endif
                 
-                @if(auth()->user()->isOwner() || auth()->user()->isDelivery() || auth()->user()->isHelper())
+                {{-- Reports - Only for Admin/Helper/Owner --}}
+                @if($isAdminOrHelper)
                 <div class="sidebar-nav-item sidebar-dropdown {{ request()->routeIs('reports.*') ? 'open' : '' }}">
                     <button class="sidebar-dropdown-toggle">
                         <span class="sidebar-nav-link {{ request()->routeIs('reports.*') ? 'active' : '' }}">
@@ -493,6 +529,9 @@
                     </div>
                     <div class="sidebar-user-info">
                         <p class="sidebar-user-name mb-0">{{ Auth::user()->name ?? 'User' }}</p>
+                        <small class="text-white" style="font-size: 0.75rem; opacity: 0.8; text-transform: capitalize;">
+                            {{ Auth::user()->role ?? 'User' }}
+                        </small>
                     </div>
                 </div>
                 <form method="POST" action="{{ route('logout') }}">

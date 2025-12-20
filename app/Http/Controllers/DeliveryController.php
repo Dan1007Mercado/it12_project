@@ -45,7 +45,13 @@ class DeliveryController extends Controller
             $search = $request->search;
             $query->whereHas('customer', function($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('phone', 'like', "%{$search}%");
+                  ->orWhere('phone', 'like', "%{$search}%")
+                  ->orWhere('address', 'like', "%{$search}%")
+                  ->orWhere('block', 'like', "%{$search}%")
+                  ->orWhere('street', 'like', "%{$search}%")
+                  ->orWhere('barangay', 'like', "%{$search}%")
+                  ->orWhere('city', 'like', "%{$search}%")
+                  ->orWhere('province', 'like', "%{$search}%");
             });
         }
         
@@ -91,18 +97,28 @@ class DeliveryController extends Controller
         }
         
         $validated = $request->validate([
-            'payment_status' => 'sometimes|in:paid,unpaid',
-            'payment_method' => 'sometimes|in:cash,gcash',
+            'payment_received' => 'sometimes|boolean',
+            'payment_method' => 'required_if:payment_received,1|in:cash,gcash',
             'payment_reference' => 'nullable|string|max:255',
         ]);
         
-        $order->update([
+        // Prepare update data
+        $updateData = [
             'order_status' => 'completed',
             'delivery_date' => now(),
-            'payment_status' => $validated['payment_status'] ?? $order->payment_status,
-            'payment_method' => $validated['payment_method'] ?? $order->payment_method,
-            'payment_reference' => $validated['payment_reference'] ?? $order->payment_reference,
-        ]);
+        ];
+        
+        // Update payment status if payment was received
+        if ($request->has('payment_received') && $request->boolean('payment_received')) {
+            $updateData['payment_status'] = 'paid';
+            $updateData['payment_method'] = $validated['payment_method'] ?? 'cash';
+            
+            if (($validated['payment_method'] ?? 'cash') == 'gcash' && !empty($validated['payment_reference'])) {
+                $updateData['payment_reference'] = $validated['payment_reference'];
+            }
+        }
+        
+        $order->update($updateData);
         
         return redirect()->route('deliveries.index')
             ->with('success', 'Delivery marked as completed!');

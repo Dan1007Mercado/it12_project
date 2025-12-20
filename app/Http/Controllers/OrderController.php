@@ -60,7 +60,7 @@ class OrderController extends Controller
         
         $perPage = $request->input('per_page', 20);
         $orders = $query->orderBy('created_at', 'desc')->paginate($perPage)->withQueryString();
-            
+        
         return view('orders.index', compact('orders'));
     }
 
@@ -92,64 +92,65 @@ class OrderController extends Controller
      * @return \Illuminate\Http\RedirectResponse
      */
     public function store(Request $request)
-        {
-            $validated = $request->validate([
-                'customer_id' => 'required|exists:customers,id',
-                'quantity' => 'required|integer|min:1',
-                'water_type' => 'required|in:alkaline,distilled',
-                'water_price' => 'required|numeric|min:0',
-                'is_delivery' => 'boolean',
-                'delivery_fee' => 'nullable|numeric|min:0',
-                'delivery_user_id' => 'nullable|exists:users,id',
-                'delivery_date' => 'nullable|date',
-                'is_senior_pwd' => 'boolean',
-                'senior_pwd_id' => 'nullable|string|max:50',
-                'discount_type' => 'nullable|in:senior,pwd',
-                'discount_percentage' => 'nullable|numeric',
-                'discount_amount' => 'nullable|numeric',
-                'vat_percentage' => 'nullable|numeric',
-                'vat_amount' => 'nullable|numeric',
-                'subtotal_amount' => 'required|numeric',
-                'total_amount' => 'required|numeric',
-                'payment_status' => 'required|in:paid,unpaid',
-                'payment_method' => 'required|in:cash,gcash,none',
-                'payment_reference' => 'nullable|string|max:255',
-                'order_status' => 'required|in:pending,completed,cancelled',
-                'notes' => 'nullable|string',
-            ]);
-            
-            $validated['is_delivery'] = $request->has('is_delivery');
-            $validated['is_senior_pwd'] = $request->has('is_senior_pwd');
-            $validated['user_id'] = auth()->id();
-            
-            // Set default VAT percentage if not provided
-            $validated['vat_percentage'] = $validated['vat_percentage'] ?? 12;
-            
-            // Set default discount percentage for senior/PWD
-            if ($validated['is_senior_pwd']) {
-                $validated['discount_percentage'] = $validated['discount_percentage'] ?? 20;
-            } else {
-                $validated['discount_percentage'] = 0;
-                $validated['discount_amount'] = 0;
-            }
-            
-            // Calculate delivery fee: Free if quantity is 3 or more
-            $defaultDeliveryFee = 5.00;
-            if ($validated['is_delivery']) {
-                if ($validated['quantity'] >= 3) {
-                    $validated['delivery_fee'] = 0;
-                } else {
-                    $validated['delivery_fee'] = $validated['delivery_fee'] ?? $defaultDeliveryFee;
-                }
-            } else {
-                $validated['delivery_fee'] = 0;
-            }
-            
-            $order = \App\Models\Order::create($validated);
-            
-            return redirect()->route('orders.show', $order->id)
-                ->with('success', 'Order created successfully!');
+    {
+        $validated = $request->validate([
+            'customer_id' => 'required|exists:customers,id',
+            'quantity' => 'required|integer|min:1',
+            'water_type' => 'required|in:alkaline,distilled',
+            'water_price' => 'required|numeric|min:0',
+            'is_delivery' => 'boolean',
+            'delivery_fee' => 'nullable|numeric|min:0',
+            'delivery_user_id' => 'nullable|exists:users,id',
+            'delivery_date' => 'nullable|date',
+            'is_senior_pwd' => 'boolean',
+            'senior_pwd_id' => 'nullable|string|max:50',
+            'discount_type' => 'nullable|in:senior,pwd',
+            'discount_percentage' => 'nullable|numeric',
+            'discount_amount' => 'nullable|numeric',
+            'vat_percentage' => 'nullable|numeric',
+            'vat_amount' => 'nullable|numeric',
+            'subtotal_amount' => 'required|numeric',
+            'total_amount' => 'required|numeric',
+            'payment_status' => 'required|in:paid,unpaid',
+            'payment_method' => 'required|in:cash,gcash,none',
+            'payment_reference' => 'nullable|string|max:255',
+            'order_status' => 'required|in:pending,completed,cancelled',
+            'notes' => 'nullable|string',
+        ]);
+        
+        $validated['is_delivery'] = $request->has('is_delivery');
+        $validated['is_senior_pwd'] = $request->has('is_senior_pwd');
+        $validated['user_id'] = auth()->id();
+        
+        // Set default VAT percentage if not provided
+        $validated['vat_percentage'] = $validated['vat_percentage'] ?? 12;
+        
+        // Set default discount percentage for senior/PWD
+        if ($validated['is_senior_pwd']) {
+            $validated['discount_percentage'] = $validated['discount_percentage'] ?? 20;
+        } else {
+            $validated['discount_percentage'] = 0;
+            $validated['discount_amount'] = 0;
         }
+        
+        // Calculate delivery fee: Free if quantity is 3 or more
+        $defaultDeliveryFee = 5.00;
+        if ($validated['is_delivery']) {
+            if ($validated['quantity'] >= 3) {
+                $validated['delivery_fee'] = 0;
+            } else {
+                $validated['delivery_fee'] = $validated['delivery_fee'] ?? $defaultDeliveryFee;
+            }
+        } else {
+            $validated['delivery_fee'] = 0;
+        }
+        
+        $order = \App\Models\Order::create($validated);
+        
+        return redirect()->route('orders.show', $order->id)
+            ->with('success', 'Order created successfully!');
+    }
+
     /**
      * Display the order details.
      *
@@ -305,6 +306,19 @@ class OrderController extends Controller
                 ->with('error', 'Order is already completed.');
         }
         
+        $user = auth()->user();
+        
+        // Security check: Prevent admin/helper from completing unpaid delivery orders assigned to delivery riders
+        if ($order->is_delivery && 
+            $order->payment_status == 'unpaid' && 
+            $order->delivery_user_id && 
+            $user->role != 'delivery' &&
+            $order->delivery_user_id != $user->id) {
+            
+            return redirect()->back()
+                ->with('error', 'Only the assigned delivery rider can complete unpaid delivery orders.');
+        }
+        
         $order->update([
             'order_status' => 'completed',
             'delivery_date' => $order->is_delivery ? now() : null,
@@ -361,6 +375,13 @@ class OrderController extends Controller
         return redirect()->route('orders.index')
             ->with('success', 'Order deleted successfully!');
     }
+    
+    /**
+     * Create customer from order form.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return \Illuminate\Http\JsonResponse
+     */
     public function storeCustomerFromOrder(Request $request)
     {
         try {

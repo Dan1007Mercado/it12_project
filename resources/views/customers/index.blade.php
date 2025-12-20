@@ -161,8 +161,6 @@
     
     .table-modern tbody td.text-end {
         position: relative;
-        z-index: 10;
-        overflow: visible;
     }
     
     .table-modern tbody tr {
@@ -214,6 +212,7 @@
         text-decoration: underline;
     }
     
+    /* Action button styling */
     .action-dropdown-btn {
         background: white;
         border: 2px solid #CFD8DC;
@@ -222,7 +221,6 @@
         padding: 0.5rem 1rem;
         font-weight: 600;
         cursor: pointer;
-        pointer-events: auto;
     }
     
     .action-dropdown-btn:hover {
@@ -231,8 +229,14 @@
         color: white;
     }
     
-    .action-dropdown-btn:active {
-        transform: scale(0.98);
+    /* Fix for Bootstrap dropdown in table */
+    .table-responsive {
+        overflow: visible !important;
+    }
+    
+    /* Ensure dropdown menu appears above other rows */
+    .dropdown-menu {
+        z-index: 1060 !important;
     }
     
     .empty-state {
@@ -357,28 +361,34 @@
                         </td>
                         <td class="text-center" style="color: #606f7b;">{{ $customer->created_at->format('M d, Y') }}</td>
                         <td class="text-end">
-                            <div class="custom-dropdown">
-                                <button class="btn btn-sm action-dropdown-btn custom-dropdown-toggle" type="button">
+                            <div class="dropdown">
+                                <button class="btn btn-sm action-dropdown-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                                     Actions <i class="bi bi-chevron-down ms-1"></i>
                                 </button>
-                                <div class="custom-dropdown-menu">
-                                    <a class="custom-dropdown-item" href="{{ route('customers.show', $customer->id) }}">
-                                        <i class="bi bi-eye me-2"></i>View Profile
-                                    </a>
-                                    <a class="custom-dropdown-item" href="{{ route('customers.edit', $customer->id) }}">
-                                        <i class="bi bi-pencil me-2"></i>Edit
-                                    </a>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li>
+                                        <a class="dropdown-item" href="{{ route('customers.show', $customer->id) }}">
+                                            <i class="bi bi-eye me-2"></i>View Profile
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item" href="{{ route('customers.edit', $customer->id) }}">
+                                            <i class="bi bi-pencil me-2"></i>Edit
+                                        </a>
+                                    </li>
                                     @if(($customer->orders_count ?? $customer->orders->count()) == 0)
-                                    <div class="custom-dropdown-divider"></div>
-                                    <form method="POST" action="{{ route('customers.destroy', $customer->id) }}" class="delete-form d-inline">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="custom-dropdown-item text-danger delete-btn w-100 text-start border-0 bg-transparent">
-                                            <i class="bi bi-trash me-2"></i>Delete
-                                        </button>
-                                    </form>
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li>
+                                        <form method="POST" action="{{ route('customers.destroy', $customer->id) }}" class="delete-form d-inline">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="button" class="dropdown-item text-danger delete-btn">
+                                                <i class="bi bi-trash me-2"></i>Delete
+                                            </button>
+                                        </form>
+                                    </li>
                                     @endif
-                                </div>
+                                </ul>
                             </div>
                         </td>
                     </tr>
@@ -404,4 +414,21 @@
         @endif
     </div>
 </div>
+
+@section('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Delete confirmation
+    const deleteForms = document.querySelectorAll('.delete-form');
+    deleteForms.forEach(form => {
+        const deleteBtn = form.querySelector('.delete-btn');
+        deleteBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            if (confirm('Are you sure you want to delete this customer?')) {
+                form.submit();
+            }
+        });
+    });
+});
+</script>
 @endsection

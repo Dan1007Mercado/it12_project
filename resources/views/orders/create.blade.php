@@ -116,8 +116,6 @@
                                 <label for="order_status" class="form-label">Order Status <span class="text-danger">*</span></label>
                                 <select class="form-select @error('order_status') is-invalid @enderror" id="order_status" name="order_status" required>
                                     <option value="pending" {{ old('order_status', 'pending') == 'pending' ? 'selected' : '' }}>Pending</option>
-                                    <option value="completed" {{ old('order_status') == 'completed' ? 'selected' : '' }}>Completed</option>
-                                    <option value="cancelled" {{ old('order_status') == 'cancelled' ? 'selected' : '' }}>Cancelled</option>
                                 </select>
                                 @error('order_status')
                                     <div class="invalid-feedback">{{ $message }}</div>

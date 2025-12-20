@@ -134,8 +134,6 @@
     
     .table-modern tbody td.text-end {
         position: relative;
-        z-index: 10;
-        overflow: visible;
     }
     
     .table-modern tbody tr {
@@ -210,6 +208,35 @@
         background: #00B8D4;
         border-color: #00B8D4;
         color: white;
+    }
+    
+    /* Fix for Bootstrap dropdown in table */
+    .table-responsive {
+        overflow: visible !important;
+    }
+    
+    /* Ensure dropdown menu appears above other rows */
+    .dropdown-menu {
+        z-index: 1060 !important;
+        border: 2px solid #CFD8DC;
+        border-radius: 0.5rem;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+    }
+    
+    .dropdown-item {
+        color: #01579B;
+        font-weight: 500;
+        padding: 0.6rem 1rem;
+    }
+    
+    .dropdown-item:hover {
+        background: rgba(0, 184, 212, 0.08);
+        color: #01579B;
+    }
+    
+    .dropdown-divider {
+        margin: 0.5rem 0;
+        border-color: #CFD8DC;
     }
     
     .empty-state {
@@ -319,41 +346,51 @@
                             <small>{{ $order->created_at->format('h:i A') }}</small>
                         </td>
                         <td class="text-end">
-                            <div class="custom-dropdown">
-                                <button class="btn btn-sm action-dropdown-btn custom-dropdown-toggle" type="button">
+                            <div class="dropdown">
+                                <button class="btn btn-sm action-dropdown-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                                     Actions <i class="bi bi-chevron-down ms-1"></i>
                                 </button>
-                                <div class="custom-dropdown-menu">
-                                    <a class="custom-dropdown-item" href="{{ route('orders.show', $order->id) }}">
-                                        <i class="bi bi-eye me-2"></i>View Details
-                                    </a>
-                                    @if($order->order_status == 'pending')
-                                        <a class="custom-dropdown-item" href="{{ route('orders.edit', $order->id) }}">
-                                            <i class="bi bi-pencil me-2"></i>Edit Order
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li>
+                                        <a class="dropdown-item" href="{{ route('orders.show', $order->id) }}">
+                                            <i class="bi bi-eye me-2"></i>View Details
                                         </a>
-                                        @if(!$order->is_delivery && $order->payment_status == 'unpaid')
-                                            <a class="custom-dropdown-item text-success" href="{{ route('orders.edit', $order->id) }}">
-                                                <i class="bi bi-cash me-2"></i>Record Payment
+                                    </li>
+                                    @if($order->order_status == 'pending')
+                                        <li>
+                                            <a class="dropdown-item" href="{{ route('orders.edit', $order->id) }}">
+                                                <i class="bi bi-pencil me-2"></i>Edit Order
                                             </a>
+                                        </li>
+                                        @if(!$order->is_delivery && $order->payment_status == 'unpaid')
+                                            <li>
+                                                <a class="dropdown-item text-success" href="{{ route('orders.edit', $order->id) }}">
+                                                    <i class="bi bi-cash me-2"></i>Record Payment
+                                                </a>
+                                            </li>
                                         @endif
-                                        <div class="custom-dropdown-divider"></div>
-                                        <form method="POST" action="{{ route('orders.cancel', $order->id) }}" class="delete-form d-inline">
-                                            @csrf
-                                            <button type="submit" class="custom-dropdown-item text-danger delete-btn w-100 text-start border-0 bg-transparent">
-                                                <i class="bi bi-x-circle me-2"></i>Cancel Order
-                                            </button>
-                                        </form>
+                                        <li><hr class="dropdown-divider"></li>
+                                        <li>
+                                            <form method="POST" action="{{ route('orders.cancel', $order->id) }}" class="delete-form d-inline">
+                                                @csrf
+                                                <button type="button" class="dropdown-item text-danger cancel-btn w-100 text-start border-0 bg-transparent">
+                                                    <i class="bi bi-x-circle me-2"></i>Cancel Order
+                                                </button>
+                                            </form>
+                                        </li>
                                     @endif
                                     @if($order->order_status == 'pending' && !$order->is_delivery)
-                                        <div class="custom-dropdown-divider"></div>
-                                        <form method="POST" action="{{ route('orders.complete', $order->id) }}" class="delete-form d-inline">
-                                            @csrf
-                                            <button type="submit" class="custom-dropdown-item text-success delete-btn w-100 text-start border-0 bg-transparent">
-                                                <i class="bi bi-check-circle me-2"></i>Mark Complete
-                                            </button>
-                                        </form>
+                                        <li><hr class="dropdown-divider"></li>
+                                        <li>
+                                            <form method="POST" action="{{ route('orders.complete', $order->id) }}" class="complete-form d-inline">
+                                                @csrf
+                                                <button type="button" class="dropdown-item text-success complete-btn w-100 text-start border-0 bg-transparent">
+                                                    <i class="bi bi-check-circle me-2"></i>Mark Complete
+                                                </button>
+                                            </form>
+                                        </li>
                                     @endif
-                                </div>
+                                </ul>
                             </div>
                         </td>
                     </tr>
@@ -379,4 +416,33 @@
         @endif
     </div>
 </div>
+
+@section('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Cancel order confirmation
+    const cancelForms = document.querySelectorAll('.cancel-btn');
+    cancelForms.forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            const form = this.closest('form');
+            if (confirm('Are you sure you want to cancel this order?')) {
+                form.submit();
+            }
+        });
+    });
+    
+    // Complete order confirmation
+    const completeForms = document.querySelectorAll('.complete-btn');
+    completeForms.forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            const form = this.closest('form');
+            if (confirm('Are you sure you want to mark this order as complete?')) {
+                form.submit();
+            }
+        });
+    });
+});
+</script>
 @endsection

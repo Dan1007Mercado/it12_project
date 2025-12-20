@@ -97,6 +97,54 @@
             font-size: 1.75rem;
         }
     }
+    
+    .avatar-circle {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: bold;
+        text-transform: uppercase;
+    }
+    
+    .address-truncate {
+        max-width: 250px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        cursor: pointer;
+        transition: color 0.2s;
+    }
+    
+    .address-truncate:hover {
+        color: #0d6efd;
+        text-decoration: underline;
+    }
+    
+    @media (max-width: 768px) {
+        .address-truncate {
+            max-width: 150px;
+        }
+    }
+    
+    .address-detail-item {
+        padding: 0.5rem 0;
+        border-bottom: 1px solid #dee2e6;
+    }
+    
+    .address-detail-item:last-child {
+        border-bottom: none;
+    }
+    
+    .address-label {
+        font-weight: 600;
+        color: #495057;
+        min-width: 100px;
+        display: inline-block;
+    }
 </style>
 <div class="container py-4">
     <!-- Page Header -->
@@ -142,8 +190,8 @@
                             <th>Total</th>
                             <th class="text-center">Status</th>
                             <th class="text-center">Payment</th>
-                            <th>Assigned Delivery Personnel</th>
-                            <th class="text-end">Actions</th>
+                            <th class="text-center">Delivery Address</th>
+                            <th class="text-center">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -174,7 +222,35 @@
                                     {{ ucfirst($delivery->payment_status) }}
                                 </span>
                             </td>
-                            <td>{{ $delivery->deliveryPerson->name ?? 'Not Assigned' }}</td>
+                            <td class="text-center">
+                                <div class="address-truncate view-address-btn" 
+                                     data-bs-toggle="modal" 
+                                     data-bs-target="#addressModal"
+                                     data-customer-name="{{ $delivery->customer->name }}"
+                                     data-customer-phone="{{ $delivery->customer->phone }}"
+                                     data-block="{{ $delivery->customer->block ?? '' }}"
+                                     data-street="{{ $delivery->customer->street ?? '' }}"
+                                     data-barangay="{{ $delivery->customer->barangay ?? '' }}"
+                                     data-city="{{ $delivery->customer->city ?? '' }}"
+                                     data-province="{{ $delivery->customer->province ?? '' }}"
+                                     data-zip-code="{{ $delivery->customer->zip_code ?? '' }}"
+                                     data-address="{{ $delivery->customer->address ?? '' }}"
+                                     data-full-address="{{ $delivery->customer->full_address ?? $delivery->customer->address ?? 'No address' }}">
+                                    @if($delivery->customer->full_address)
+                                        {{ $delivery->customer->full_address }}
+                                    @elseif($delivery->customer->address)
+                                        {{ $delivery->customer->address }}
+                                    @else
+                                        <span class="text-muted">No address</span>
+                                    @endif
+                                </div>
+                                @if($delivery->deliveryPerson)
+                                <small class="text-muted d-block mt-1">
+                                    <i class="bi bi-person-badge me-1"></i>
+                                    {{ $delivery->deliveryPerson->name }}
+                                </small>
+                                @endif
+                            </td>
                             <td class="text-end">
                                 @if(auth()->user()->isDelivery())
                                     @if($delivery->order_status == 'pending')
@@ -294,12 +370,64 @@
         </div>
     </div>
 </div>
+
+<!-- Address Details Modal -->
+<div class="modal fade" id="addressModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="bi bi-geo-alt me-2"></i>Delivery Address Details
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-4">
+                    <h6 class="text-muted mb-3">Customer Information</h6>
+                    <p class="mb-1">
+                        <span class="address-label">Name:</span>
+                        <span id="modal-customer-name"></span>
+                    </p>
+                    <p class="mb-0">
+                        <span class="address-label">Phone:</span>
+                        <span id="modal-customer-phone"></span>
+                    </p>
+                </div>
+                
+                <div>
+                    <h6 class="text-muted mb-3">Address Details</h6>
+                    <div id="address-details">
+                        <!-- Address details will be populated here by JavaScript -->
+                    </div>
+                </div>
+                
+                <div class="mt-4">
+                    <h6 class="text-muted mb-3">Complete Address</h6>
+                    <div class="card bg-light">
+                        <div class="card-body">
+                            <p id="modal-full-address" class="mb-0"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" id="copy-address-btn">
+                    <i class="bi bi-clipboard me-1"></i> Copy Address
+                </button>
+                <a href="#" class="btn btn-success" id="open-maps-btn" target="_blank">
+                    <i class="bi bi-map me-1"></i> Open in Maps
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
 @endsection
 
 @section('scripts')
 <script>
     document.addEventListener('DOMContentLoaded', function() {
-        // Modal data setup
+        // Complete delivery modal setup
         const completeButtons = document.querySelectorAll('.complete-btn');
         const completeForm = document.getElementById('completeDeliveryForm');
         const paymentSection = document.getElementById('paymentSection');
@@ -333,17 +461,144 @@
         });
         
         // Toggle payment method section visibility
-        paymentReceivedCheck.addEventListener('change', function() {
-            paymentMethodSection.style.display = this.checked ? 'block' : 'none';
-        });
+        if (paymentReceivedCheck) {
+            paymentReceivedCheck.addEventListener('change', function() {
+                paymentMethodSection.style.display = this.checked ? 'block' : 'none';
+                
+                if (!this.checked) {
+                    document.getElementById('method_cash').checked = true;
+                    gcashReferenceSection.style.display = 'none';
+                    document.getElementById('payment_reference').value = '';
+                }
+            });
+        }
         
         // Toggle GCash reference section visibility
-        methodGCash.addEventListener('change', function() {
-            gcashReferenceSection.style.display = this.checked ? 'block' : 'none';
+        if (methodGCash) {
+            methodGCash.addEventListener('change', function() {
+                gcashReferenceSection.style.display = this.checked ? 'block' : 'none';
+            });
+        }
+        
+        if (document.getElementById('method_cash')) {
+            document.getElementById('method_cash').addEventListener('change', function() {
+                gcashReferenceSection.style.display = 'none';
+            });
+        }
+        
+        // Address modal setup
+        const addressModal = document.getElementById('addressModal');
+        const addressButtons = document.querySelectorAll('.view-address-btn');
+        
+        addressButtons.forEach(button => {
+            button.addEventListener('click', function() {
+                // Get customer info
+                document.getElementById('modal-customer-name').textContent = 
+                    this.getAttribute('data-customer-name');
+                document.getElementById('modal-customer-phone').textContent = 
+                    this.getAttribute('data-customer-phone');
+                
+                // Get address details
+                const block = this.getAttribute('data-block');
+                const street = this.getAttribute('data-street');
+                const barangay = this.getAttribute('data-barangay');
+                const city = this.getAttribute('data-city');
+                const province = this.getAttribute('data-province');
+                const zipCode = this.getAttribute('data-zip-code');
+                const address = this.getAttribute('data-address');
+                const fullAddress = this.getAttribute('data-full-address');
+                
+                // Populate address details
+                const addressDetails = document.getElementById('address-details');
+                addressDetails.innerHTML = '';
+                
+                // Add address components if they exist
+                const components = [
+                    { label: 'Block/Lot', value: block },
+                    { label: 'Street', value: street },
+                    { label: 'Barangay', value: barangay },
+                    { label: 'City', value: city },
+                    { label: 'Province', value: province },
+                    { label: 'ZIP Code', value: zipCode }
+                ];
+                
+                components.forEach(component => {
+                    if (component.value && component.value.trim() !== '') {
+                        const item = document.createElement('div');
+                        item.className = 'address-detail-item';
+                        item.innerHTML = `
+                            <span class="address-label">${component.label}:</span>
+                            <span>${component.value}</span>
+                        `;
+                        addressDetails.appendChild(item);
+                    }
+                });
+                
+                // If we have individual address fields but no full address, construct one
+                let constructedAddress = '';
+                if (block || street || barangay || city || province || zipCode) {
+                    constructedAddress = [block, street, barangay, city, province].filter(Boolean).join(', ');
+                    if (zipCode) {
+                        constructedAddress += ` ${zipCode}`;
+                    }
+                }
+                
+                // Display full address
+                const fullAddressElement = document.getElementById('modal-full-address');
+                if (fullAddress && fullAddress !== 'No address') {
+                    fullAddressElement.textContent = fullAddress;
+                } else if (constructedAddress) {
+                    fullAddressElement.textContent = constructedAddress;
+                } else if (address) {
+                    fullAddressElement.textContent = address;
+                } else {
+                    fullAddressElement.textContent = 'No address available';
+                }
+                
+                // Setup copy address button
+                const copyAddressBtn = document.getElementById('copy-address-btn');
+                copyAddressBtn.onclick = function() {
+                    const addressToCopy = fullAddressElement.textContent;
+                    navigator.clipboard.writeText(addressToCopy)
+                        .then(() => {
+                            const originalText = copyAddressBtn.innerHTML;
+                            copyAddressBtn.innerHTML = '<i class="bi bi-check2 me-1"></i> Copied!';
+                            copyAddressBtn.classList.remove('btn-primary');
+                            copyAddressBtn.classList.add('btn-success');
+                            
+                            setTimeout(() => {
+                                copyAddressBtn.innerHTML = originalText;
+                                copyAddressBtn.classList.remove('btn-success');
+                                copyAddressBtn.classList.add('btn-primary');
+                            }, 2000);
+                        })
+                        .catch(err => {
+                            console.error('Failed to copy: ', err);
+                            alert('Failed to copy address to clipboard');
+                        });
+                };
+                
+                // Setup open in maps button
+                const openMapsBtn = document.getElementById('open-maps-btn');
+                const addressForMaps = encodeURIComponent(fullAddressElement.textContent);
+                openMapsBtn.href = `https://www.google.com/maps/search/?api=1&query=${addressForMaps}`;
+                
+                // If no address, disable the map button
+                if (fullAddressElement.textContent === 'No address available') {
+                    openMapsBtn.classList.add('disabled');
+                    openMapsBtn.removeAttribute('href');
+                } else {
+                    openMapsBtn.classList.remove('disabled');
+                }
+            });
         });
         
-        document.getElementById('method_cash').addEventListener('change', function() {
-            gcashReferenceSection.style.display = 'none';
+        // Reset address modal when closed
+        addressModal.addEventListener('hidden.bs.modal', function () {
+            document.getElementById('modal-customer-name').textContent = '';
+            document.getElementById('modal-customer-phone').textContent = '';
+            document.getElementById('modal-full-address').textContent = '';
+            document.getElementById('address-details').innerHTML = '';
         });
     });
 </script>
